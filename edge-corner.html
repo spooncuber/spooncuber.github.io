@@ -54,7 +54,7 @@
                 <option value=1>随机生成模式</option>
               </select><br>
               <strong>棱块缓冲：</strong>
-              <select style="width:8em;text-align:center" id="edgebuffer" onchange="checkEdgeOrder()">
+              <select style="width:8em;text-align:center" id="edgebuffer" onchange="edgeOrderCheck()">
                 <option>A</option>
                 <option>G</option>
                 <option>E</option>
@@ -72,7 +72,7 @@
               <strong>借位顺序：</strong>
               <input type="text" placeholder="" id="edgeorder" maxlength="11" value="GECIKMOQSWY"
                 style="text-align:center;width:8em;text-transform:uppercase" autocomplete="off"
-                onkeyup="checkEdgeOrder()"></input>
+                onkeyup="edgeOrderCheck()"></input>
                 <br>
               
               <strong>棱块编码数量：</strong>
@@ -147,6 +147,7 @@
       </div>
     </div>
   </div>
+  <script src="assets/js/inputcookie.js"></script>
   <script src="assets/js/jquery.min.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/setcode.js"></script>

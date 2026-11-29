@@ -213,6 +213,7 @@ function normalfloat() {
     document.getElementById("outputInfo").innerHTML = "<b>输出信息统计: </b>已生成遍历副缓冲" + eBufferList[1].toUpperCase() + "全部公式的" + times + "条打乱。";
     if (document.getElementById("outputScrs").value != "") {
         document.getElementById("copyBtn").style.display = "block";
+        document.getElementById("jumpBtn").style.display = "block";
     }
 }
 
@@ -253,6 +254,7 @@ function ejectfloat() {
     document.getElementById("outputInfo").innerHTML = "<b>输出信息统计: </b>已生成排除模式的500条打乱。";
     if (document.getElementById("outputScrs").value != "") {
         document.getElementById("copyBtn").style.display = "block";
+        document.getElementById("jumpBtn").style.display = "block";
     }
 }
 

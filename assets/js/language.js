@@ -1,7 +1,7 @@
 const arrLang = {    
     "zh": {
-        "title": "三盲训练器(V-0.3.2)",
-        "version": "Version: 0.3.2 UpdateTime: 202610140954",
+        "title": "三盲训练器(V-0.3.3)",
+        "version": "Version: 0.3.3 UpdateTime: 202611292325",
         "resources": "盲拧资源汇总",
         "download": "文件下载页面",
         "timer": "计时器",

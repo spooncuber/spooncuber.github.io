@@ -7,8 +7,17 @@ let scrIndex = 0;
 let timerRecords = JSON.parse(localStorage.getItem('timerRecords')) || [];
 
 document.addEventListener('keydown', function (event) {
+    if (event.repeat) {
+        return;
+    }
     if (event.key === " ") {
         event.preventDefault();
+        if (pressFlag == 2) {
+            stop();
+            recordCurrentTime();
+            pressFlag = 0;
+            return;
+        }
         if (pressFlag == 0) {
             document.getElementById("stopwatch").style.color = "red";
         }

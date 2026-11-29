@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Cookie 设置 - bldtrainer</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes" />
+  <link rel="stylesheet" href="assets/css/main.css" />
+  <link rel="stylesheet" href="assets/css/utils.css" />
+  <link rel="icon" href="images/logo.svg" type="image/x-icon" />
+  <link rel="apple-touch-icon" href="images/logo.png" />
+  <style>
+    .cookie-group {
+      margin: 0 0 1.75em 0;
+    }
+
+    .cookie-group h3 {
+      margin: 0 0 0.75em 0;
+    }
+
+    .cookie-row {
+      display: grid;
+      grid-template-columns: 11em 1fr;
+      gap: 0.5em;
+      align-items: center;
+      margin-bottom: 0.6em;
+    }
+
+    .cookie-row label {
+      text-align: right;
+    }
+
+    .cookie-row input,
+    .cookie-row select {
+      width: 100%;
+      max-width: 22em;
+      padding: 0.4em;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+    }
+
+    .cookie-row select {
+      height: auto;
+      padding-right: 1.75em;
+      background-position: right 0.6em center;
+    }
+
+    .cookie-actions {
+      display: flex;
+      gap: 0.75em;
+      flex-wrap: wrap;
+      margin-top: 1em;
+    }
+
+    .cookie-btn {
+      padding: 0.55em 1.2em;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .cookie-btn-save {
+      background: #1a7f37;
+      color: #fff;
+    }
+
+    .cookie-btn-reset {
+      background: #b42318;
+      color: #fff;
+    }
+
+    #cookiestatus {
+      min-height: 1.2em;
+      margin-top: 0.75em;
+      font-size: 0.9em;
+    }
+
+    @media (max-width: 520px) {
+      .cookie-row {
+        grid-template-columns: 1fr;
+      }
+
+      .cookie-row label {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7X9DPS593M"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+
+  function gtag() {
+    dataLayer.push(arguments);
+  }
+  gtag('js', new Date());
+  gtag('config', 'G-7X9DPS593M');
+</script>
+
+<body class="is-preload">
+  <div class="allscreen">
+    <div id="wrapper">
+      <header id="header">
+        <div class="inner">
+          <a href="index.html" class="logo">
+            <span class="symbol"><img src="images/logo.svg" alt="" /></span><span class="title">bldtrainer</span>
+          </a>
+          <div class="language">
+            <div class="status_circle">
+            </div>
+            <div class="dropdown-content">
+              <div class="status_circle" data-lang="zh">简体中文</div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div id="main">
+        <header>
+          <h2 style="text-align:center">Cookie 设置</h2>
+        </header>
+
+        <div class="inner" style="max-width:48em;margin:0 auto;">
+          <p style="text-align:center;color:#555;">
+            在这里统一调整各训练页面会记住的输入。保存后，打开或刷新对应训练页面即可看到效果。
+          </p>
+
+          <section class="cookie-group">
+            <h3>编码与缓冲</h3>
+            <div class="cookie-row">
+              <label for="f-edgebuffer">棱块缓冲</label>
+              <select id="f-edgebuffer" data-cookie-key="edgebuffer" data-default="A">
+                <option>A</option>
+                <option>G</option>
+                <option>E</option>
+                <option>C</option>
+                <option>I</option>
+                <option>K</option>
+                <option>M</option>
+                <option>O</option>
+                <option>Q</option>
+                <option>S</option>
+                <option>W</option>
+                <option>Y</option>
+              </select>
+            </div>
+            <div class="cookie-row">
+              <label for="f-edgeorder">棱块借位顺序</label>
+              <input type="text" id="f-edgeorder" data-cookie-key="edgeorder" value="GECIKMOQSWY"
+                maxlength="11" autocomplete="off">
+            </div>
+            <div class="cookie-row">
+              <label for="f-cornerbuffer">角块缓冲</label>
+              <select id="f-cornerbuffer" data-cookie-key="cornerbuffer" data-default="J">
+                <option>J</option>
+                <option>A</option>
+                <option>G</option>
+                <option>D</option>
+                <option>W</option>
+                <option>O</option>
+                <option>R</option>
+                <option>X</option>
+              </select>
+            </div>
+            <div class="cookie-row">
+              <label for="f-cornerorder">角块借位顺序</label>
+              <input type="text" id="f-cornerorder" data-cookie-key="cornerorder" value="GADXWRO"
+                maxlength="7" autocomplete="off">
+            </div>
+            <div class="cookie-row">
+              <label for="f-modetype">生成模式</label>
+              <select id="f-modetype" data-cookie-key="modetype" data-default="0">
+                <option value="0">精准生成模式</option>
+                <option value="1">随机生成模式</option>
+              </select>
+            </div>
+            <div class="cookie-row">
+              <label for="f-edgenumber">棱块编码数量</label>
+              <input type="text" id="f-edgenumber" data-cookie-key="edgenumber" value="10"
+                maxlength="2" autocomplete="off">
+            </div>
+          </section>
+
+          <section class="cookie-group">
+            <h3>浮动训练</h3>
+            <div class="cookie-row">
+              <label for="f-edgefloatorder">棱块浮动顺序</label>
+              <input type="text" id="f-edgefloatorder" data-cookie-key="edgefloatorder" value="AE"
+                maxlength="2" autocomplete="off">
+            </div>
+            <div class="cookie-row">
+              <label for="f-edgeejectpos">棱块排除位置</label>
+              <input type="text" id="f-edgeejectpos" data-cookie-key="edgeejectpos" value="G"
+                maxlength="9" autocomplete="off">
+            </div>
+            <div class="cookie-row">
+              <label for="f-cornerfloatorder">角块浮动顺序</label>
+              <input type="text" id="f-cornerfloatorder" data-cookie-key="cornerfloatorder" value="GD"
+                maxlength="2" autocomplete="off">
+            </div>
+            <div class="cookie-row">
+              <label for="f-cornerejectpos">角块排除位置</label>
+              <input type="text" id="f-cornerejectpos" data-cookie-key="cornerejectpos" value="J"
+                maxlength="5" autocomplete="off">
+            </div>
+            <div class="cookie-row">
+              <label for="f-parity">奇偶状态</label>
+              <select id="f-parity" data-cookie-key="parity" data-default="0">
+                <option value="0">无奇偶</option>
+                <option value="1">有奇偶</option>
+                <option value="2">随机</option>
+              </select>
+            </div>
+          </section>
+
+          <div class="cookie-actions">
+            <button id="cookiesave" class="cookie-btn cookie-btn-save" type="button">保存设置</button>
+            <button id="cookiereset" class="cookie-btn cookie-btn-reset" type="button">恢复默认值</button>
+          </div>
+          <p id="cookiestatus"></p>
+        </div>
+
+        <footer id="footer" style="text-align: center;">
+          <div class="inner">
+            <ul class="copyright">
+              <li>© 2024 Zhi Qiao. All rights reserved.</li>
+              <li>Github: <a href="https://github.com/spooncuber/spooncuber.github.io">bldtrainer</a></li>
+              <li>License: <a href="https://www.gnu.org/licenses">GPL-3.0 license</a></li>
+              <li>Powered by <a href="http://html5up.net">HTML5 UP</a></li>
+              <li class="lang" key="version"></li>
+            </ul>
+          </div>
+        </footer>
+      </div>
+    </div>
+  </div>
+  <script src="assets/js/jquery.min.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/setcode.js"></script>
+  <script src="assets/js/language.js"></script>
+  <script src="assets/js/cookiesettings.js"></script>
+</body>
+
+</html>
