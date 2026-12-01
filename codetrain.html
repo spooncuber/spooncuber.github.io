@@ -206,15 +206,18 @@
     }
 
     .hint-list {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.5em 1.5em;
+      display: block;
       min-height: 1.5em;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.5;
     }
 
     .hint-item {
       font-size: 1em;
+      margin: 0 0.75em;
     }
 
     .hint-label {
@@ -232,6 +235,10 @@
 
     .difficulty-btn {
       min-width: 7em;
+      height: auto;
+      min-height: 2.5em;
+      line-height: 1.2;
+      padding: 0.45em 1em;
     }
 
     .difficulty-btn.instant {
@@ -253,15 +260,18 @@
 
     .options-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 0.8em;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
     }
 
     .option-btn {
       font-family: Consolas, Monaco, monospace;
-      font-size: 1.05em;
-      padding: 0.9em 1em;
-      min-height: 3.4em;
+      font-size: var(--option-font-size, 1em);
+      height: auto;
+      min-height: 2.5em;
+      line-height: 1.2;
+      padding: 0.45em 0.6em;
+      letter-spacing: 0;
     }
 
     .option-btn.correct {
@@ -404,8 +414,65 @@
         padding: 0 1em 1.5em;
       }
 
+      .codetrain-card {
+        padding: 0.8em 0.85em;
+        margin-bottom: 0.75em;
+      }
+
       .code-display {
         letter-spacing: 0.08em;
+        font-size: clamp(2.2rem, 12vw, 3.5rem);
+        padding: 0.1em 0 0.2em;
+      }
+
+      .hint-list {
+        min-height: 1.2em;
+      }
+
+      .training-topbar {
+        flex-wrap: nowrap;
+        gap: 0.4em;
+      }
+
+      .training-meta {
+        min-width: 0;
+        flex: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      .training-topbar-actions {
+        flex-wrap: nowrap;
+        gap: 0.35em;
+      }
+
+      .difficulty-bar {
+        gap: 0.5em;
+        margin-bottom: 0.75em;
+      }
+
+      .difficulty-btn {
+        flex: 1;
+        min-width: 5.5em;
+        min-height: 2.2em;
+        padding: 0.3em 0.5em;
+        font-size: 0.75em;
+      }
+
+      .option-btn {
+        min-height: 2.2em;
+        padding: 0.35em 0.45em;
+      }
+
+      .answer-card {
+        margin-bottom: 0.75em;
+      }
+
+      .answer-area {
+        min-height: 3.3em;
+        padding: 0.6em 0.8em;
+        line-height: 1.5;
       }
 
       #cubeArea {
@@ -417,11 +484,6 @@
         height: 8em;
         font-size: 0.75em;
         padding: 0.5em;
-      }
-
-      .difficulty-btn {
-        flex: 1;
-        min-width: 5.5em;
       }
 
       .training-actions .button {

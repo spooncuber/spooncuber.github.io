@@ -3,6 +3,14 @@
 const CODETRAIN_STORAGE_KEY = "codetrainData";
 const CODETRAIN_FACES = ["R", "L", "U", "D", "F", "B"];
 const CODETRAIN_DIFFICULTIES = ["instant", "think", "unknown"];
+const CODETRAIN_CUBE_PLACEHOLDER_ENABLED = false;
+const CODETRAIN_OPTION_COLUMN_LAYOUTS = {
+  2: [2, 1],
+  3: [3, 1],
+  4: [4, 2, 1],
+  5: [5, 3, 2, 1],
+  6: [6, 3, 2, 1],
+};
 
 let codetrainDb = { version: 1, trainings: [] };
 let currentTraining = null;
@@ -79,9 +87,15 @@ function bindCodetrainEvents() {
   codetrainUi.cycleBackBtn.addEventListener("click", endTraining);
   codetrainUi.restartCycleBtn.addEventListener("click", restartCycle);
   window.addEventListener("resize", () => {
-    if (currentSession) {
-      window.requestAnimationFrame(positionCubeArea);
+    if (!currentSession) {
+      return;
     }
+    const question = getCurrentQuestion();
+    window.requestAnimationFrame(() => {
+      positionCubeArea();
+      layoutHintList();
+      layoutOptionsGrid(question);
+    });
   });
   window.addEventListener("beforeunload", clearTimerInterval);
 }
@@ -656,6 +670,30 @@ function renderHints(question) {
     item.append(label, document.createTextNode(value));
     codetrainUi.hintList.append(item);
   });
+  scheduleHintLayout();
+}
+
+function scheduleHintLayout() {
+  window.requestAnimationFrame(layoutHintList);
+}
+
+function layoutHintList() {
+  const element = codetrainUi.hintList;
+  element.style.fontSize = "";
+  if (!element.textContent.trim()) {
+    return;
+  }
+  const available = element.clientWidth;
+  if (!available) {
+    return;
+  }
+  const needed = element.scrollWidth;
+  if (needed <= available) {
+    return;
+  }
+  const baseSize = parseFloat(window.getComputedStyle(element).fontSize) || 16;
+  const scaled = (baseSize * available) / needed;
+  element.style.fontSize = `${Math.max(10, Math.min(baseSize, scaled))}px`;
 }
 
 function updateDifficultyButtons(question) {
@@ -755,6 +793,61 @@ function renderOptions(question) {
 
     codetrainUi.optionsGrid.append(button);
   });
+
+  scheduleOptionsLayout(question);
+}
+
+function scheduleOptionsLayout(question) {
+  window.requestAnimationFrame(() => layoutOptionsGrid(question));
+}
+
+function layoutOptionsGrid(question) {
+  if (!currentSession || !question || currentSession.mode !== "choice" || !question.options) {
+    return;
+  }
+  if (getCurrentQuestion() !== question) {
+    return;
+  }
+
+  const buttons = codetrainUi.optionsGrid.querySelectorAll(".option-btn");
+  if (!buttons.length) {
+    return;
+  }
+
+  const available = codetrainUi.optionsGrid.clientWidth;
+  if (!available) {
+    return;
+  }
+
+  const count = buttons.length;
+  const layouts = CODETRAIN_OPTION_COLUMN_LAYOUTS[count] || [count, 2, 1];
+  const maxChars = Math.max(
+    1,
+    ...question.options.map((text) => normalizeMoveText(text).length)
+  );
+  const gap = 8;
+  const horizontalPadding = 20;
+  const characterRatio = 0.62;
+  const minFont = 12;
+  const maxFont = 16;
+  let columns = 1;
+  let fontSize = maxFont;
+
+  for (const candidate of layouts) {
+    const cellWidth = (available - gap * (candidate - 1)) / candidate;
+    const required = (cellWidth - horizontalPadding) / Math.max(1, maxChars * characterRatio);
+    if (required >= minFont) {
+      columns = candidate;
+      fontSize = Math.min(maxFont, Math.max(minFont, required));
+      break;
+    }
+  }
+
+  codetrainUi.optionsGrid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+  codetrainUi.optionsGrid.style.setProperty(
+    "--option-font-size",
+    `${Math.round(fontSize * 10) / 10}px`
+  );
 }
 
 function ensureQuestionOptions(question) {
@@ -1096,7 +1189,9 @@ function toggleCubeVisibility() {
 }
 
 function applyCubeVisibility() {
-  const visible = Boolean(currentSession && currentSession.cubeVisible);
+  const visible =
+    CODETRAIN_CUBE_PLACEHOLDER_ENABLED &&
+    Boolean(currentSession && currentSession.cubeVisible);
   codetrainUi.cubeArea.classList.toggle("hidden", !visible);
   updateCubeToggleButton();
   if (visible) {
@@ -1105,10 +1200,11 @@ function applyCubeVisibility() {
 }
 
 function updateCubeToggleButton() {
-  const active = Boolean(currentSession) && !currentSession.completed;
+  const supported = CODETRAIN_CUBE_PLACEHOLDER_ENABLED;
+  const active = supported && Boolean(currentSession) && !currentSession.completed;
   codetrainUi.toggleCubeBtn.disabled = !active;
   codetrainUi.toggleCubeBtn.textContent =
-    currentSession && currentSession.cubeVisible ? "隐藏魔方" : "显示魔方";
+    supported && currentSession && currentSession.cubeVisible ? "隐藏魔方" : "显示魔方";
 }
 
 function scheduleCubePosition() {
@@ -1117,7 +1213,11 @@ function scheduleCubePosition() {
 }
 
 function positionCubeArea() {
-  if (!currentSession || !currentSession.cubeVisible) {
+  if (
+    !CODETRAIN_CUBE_PLACEHOLDER_ENABLED ||
+    !currentSession ||
+    !currentSession.cubeVisible
+  ) {
     return;
   }
   if (codetrainUi.cubeArea.classList.contains("hidden")) {
