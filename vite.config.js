@@ -43,6 +43,7 @@ export default defineConfig({
         "twists": resolve(__dirname, "twists.html"),
         "parity": resolve(__dirname, "parity.html"),
         "code": resolve(__dirname, "code.html"),
+        "codetrain": resolve(__dirname, "codetrain.html"),
         "ltef": resolve(__dirname, "ltef.html"),
         "bigbld": resolve(__dirname, "bigbld.html"),
         "bigbld/code": resolve(__dirname, "bigbld/code.html"),

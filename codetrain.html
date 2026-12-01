@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>随机编码训练</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes" />
+  <link rel="stylesheet" href="assets/css/main.css" />
+  <link rel="stylesheet" href="assets/css/utils.css" />
+  <link rel="icon" href="images/logo.svg" type="image/x-icon" />
+  <link rel="apple-touch-icon" href="images/logo.png" />
+  <meta name="google-site-verification" content="s3hE2D_rJuuUUj4rVvWBADMHqHqiSM-bQh80mnwzDMA" />
+  <style>
+    .codetrain-wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 1.5em 2em;
+      text-align: left;
+    }
+
+    .codetrain-card {
+      background: rgba(0, 0, 0, 0.04);
+      border-radius: 10px;
+      padding: 1.1em 1.3em;
+      margin-bottom: 1.2em;
+    }
+
+    .codetrain-card h3 {
+      margin: 0 0 0.7em;
+      font-size: 1.05em;
+      letter-spacing: 0.05em;
+    }
+
+    .codetrain-note {
+      color: #777;
+      font-size: 0.86em;
+      line-height: 1.6;
+      margin: 0.6em 0 0;
+    }
+
+    .codetrain-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8em;
+      align-items: center;
+    }
+
+    .codetrain-row select {
+      flex: 1;
+      min-width: 12em;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .codetrain-preview {
+      margin-top: 0.9em;
+      overflow-x: auto;
+      background: #fff;
+      border-radius: 8px;
+    }
+
+    .codetrain-preview table {
+      width: 100%;
+      margin: 0;
+      border-collapse: collapse;
+      font-size: 0.9em;
+    }
+
+    .codetrain-preview th,
+    .codetrain-preview td {
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      padding: 0.45em 0.65em;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .codetrain-preview th {
+      background: rgba(0, 0, 0, 0.06);
+      font-weight: 700;
+    }
+
+    .codetrain-empty {
+      text-align: center;
+      color: #999;
+      padding: 1.4em 0.5em;
+    }
+
+    .codetrain-ellipsis {
+      text-align: center;
+      color: #999;
+      letter-spacing: 0.2em;
+      padding: 0.5em;
+    }
+
+    .column-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 0.7em;
+    }
+
+    .column-option {
+      background: #fff;
+      border-radius: 8px;
+      padding: 0.65em 0.8em;
+    }
+
+    .column-option strong {
+      display: block;
+      margin-bottom: 0.45em;
+      word-break: break-all;
+    }
+
+    .column-option label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35em;
+      margin-right: 0.8em;
+      font-size: 0.9em;
+      cursor: pointer;
+    }
+
+    .codetrain-card input[type="checkbox"] {
+      -moz-appearance: auto;
+      -webkit-appearance: auto;
+      appearance: auto;
+      display: inline-block;
+      float: none;
+      width: 1.1em;
+      height: 1.1em;
+      margin: 0 0.35em 0 0;
+      opacity: 1;
+      z-index: auto;
+      vertical-align: middle;
+      accent-color: #111;
+      cursor: pointer;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.9em 1.2em;
+    }
+
+    .settings-grid label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4em;
+      font-size: 0.9em;
+    }
+
+    .codetrain-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.2em;
+      margin-top: 1em;
+    }
+
+    .codetrain-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4em;
+      cursor: pointer;
+    }
+
+    .settings-actions {
+      display: flex;
+      justify-content: center;
+      padding-top: 0.4em;
+    }
+
+    .training-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8em;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1em;
+    }
+
+    .training-meta {
+      color: #777;
+      font-size: 0.9em;
+    }
+
+    .timer-display {
+      font-size: 1.6em;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-width: 4em;
+      text-align: center;
+    }
+
+    .question-card {
+      text-align: center;
+    }
+
+    .code-display {
+      font-size: clamp(2.6rem, 9vw, 5.2rem);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      line-height: 1.2;
+      word-break: break-all;
+      padding: 0.2em 0 0.3em;
+    }
+
+    .hint-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5em 1.5em;
+      min-height: 1.5em;
+    }
+
+    .hint-item {
+      font-size: 1em;
+    }
+
+    .hint-label {
+      color: #888;
+      margin-right: 0.3em;
+    }
+
+    .difficulty-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.8em;
+      margin-bottom: 1.2em;
+    }
+
+    .difficulty-btn {
+      min-width: 7em;
+    }
+
+    .difficulty-btn.instant {
+      box-shadow: inset 0 0 0 2px rgba(51, 204, 51, 0.6);
+    }
+
+    .difficulty-btn.think {
+      box-shadow: inset 0 0 0 2px rgba(255, 153, 0, 0.6);
+    }
+
+    .difficulty-btn.unknown {
+      box-shadow: inset 0 0 0 2px rgba(255, 0, 0, 0.55);
+    }
+
+    .difficulty-btn.active {
+      outline: 3px solid #111;
+      outline-offset: 2px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.8em;
+    }
+
+    .option-btn {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 1.05em;
+      padding: 0.9em 1em;
+      min-height: 3.4em;
+    }
+
+    .option-btn.correct {
+      box-shadow: inset 0 0 0 2px #33cc33;
+      background: rgba(51, 204, 51, 0.08);
+    }
+
+    .option-btn.wrong {
+      box-shadow: inset 0 0 0 2px #ff4d4d;
+      background: rgba(255, 77, 77, 0.08);
+    }
+
+    .answer-card {
+      margin-bottom: 1.2em;
+    }
+
+    .answer-area {
+      background: rgba(0, 0, 0, 0.04);
+      border-radius: 10px;
+      min-height: 5.5em;
+      padding: 1em 1.2em;
+      line-height: 1.8;
+      text-align: center;
+    }
+
+    .answer-area .answer-title {
+      color: #777;
+      font-size: 0.88em;
+      margin-bottom: 0.25em;
+    }
+
+    .answer-title.correct {
+      color: #1a9c3b;
+      font-weight: 700;
+    }
+
+    .answer-title.wrong {
+      color: #d32f2f;
+      font-weight: 700;
+    }
+
+    .answer-placeholder {
+      color: #999;
+    }
+
+    .answer-correct-option {
+      color: #666;
+      font-family: Consolas, Monaco, monospace;
+      margin-bottom: 0.15em;
+    }
+
+    .answer-formula {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 1.15em;
+      word-break: break-word;
+    }
+
+    .result-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.4em 1.4em;
+      margin-top: 0.4em;
+    }
+
+    .result-label {
+      color: #888;
+      margin-right: 0.3em;
+    }
+
+    .result-item {
+      font-size: 0.95em;
+    }
+
+    #cubeArea {
+      position: fixed;
+      top: 8em;
+      right: 1em;
+      width: min(16em, 26vw);
+      z-index: 80;
+      margin: 0;
+    }
+
+    .cube-placeholder {
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px dashed rgba(0, 0, 0, 0.18);
+      border-radius: 10px;
+      height: 14em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #999;
+      text-align: center;
+      padding: 1em;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+    }
+
+    .training-topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6em;
+    }
+
+    .training-topbar-actions .danger-button {
+      border-color: #c62828;
+      color: #c62828;
+    }
+
+    .training-topbar-actions .danger-button:hover {
+      background: rgba(198, 40, 40, 0.08);
+    }
+
+    .training-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.8em;
+      padding-bottom: 1em;
+    }
+
+    .training-actions .button {
+      min-width: 7em;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .cycle-complete {
+      text-align: center;
+    }
+
+    .cycle-complete .button {
+      margin: 0.3em;
+    }
+
+    @media screen and (max-width: 736px) {
+      .codetrain-wrap {
+        padding: 0 1em 1.5em;
+      }
+
+      .code-display {
+        letter-spacing: 0.08em;
+      }
+
+      #cubeArea {
+        width: min(9em, 30vw);
+        right: 0.4em;
+      }
+
+      .cube-placeholder {
+        height: 8em;
+        font-size: 0.75em;
+        padding: 0.5em;
+      }
+
+      .difficulty-btn {
+        flex: 1;
+        min-width: 5.5em;
+      }
+
+      .training-actions .button {
+        flex: 1;
+        min-width: 5.5em;
+      }
+    }
+  </style>
+</head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7X9DPS593M"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+
+  function gtag() {
+    dataLayer.push(arguments);
+  }
+  gtag('js', new Date());
+  gtag('config', 'G-7X9DPS593M');
+</script>
+
+<body>
+  <div class="allscreen">
+    <div id="wrapper">
+      <header id="header">
+        <div class="inner">
+          <a href="index.html" class="logo">
+            <span class="symbol"><img src="images/logo.svg" alt="" /></span><span class="title">bldtrainer</span>
+          </a>
+          <div class="language">
+            <div class="status_circle">
+            </div>
+            <div class="dropdown-content">
+              <div class="status_circle" data-lang="zh">简体中文</div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div id="main">
+        <header>
+          <h2 style="text-align:center">随机编码训练</h2>
+        </header>
+
+        <div id="settingsView" class="codetrain-wrap">
+          <section class="codetrain-card">
+            <h3>历史训练</h3>
+            <div class="codetrain-row">
+              <select id="historySelect">
+                <option value="">暂无历史训练</option>
+              </select>
+              <button type="button" id="editHistoryBtn" disabled>编辑</button>
+            </div>
+            <p class="codetrain-note">选择历史训练可继续复习。上传新的表格文件会新建一项训练。</p>
+          </section>
+
+          <section class="codetrain-card">
+            <h3>上传公式表</h3>
+            <div class="codetrain-row">
+              <label for="fileInput" class="button">选择表格文件</label>
+              <input type="file" id="fileInput" class="file-input" accept=".xlsx,.xls,.csv" />
+              <span id="fileName" class="codetrain-note">支持 .xlsx / .xls / .csv</span>
+            </div>
+            <p id="rowCountInfo" class="codetrain-note">尚未上传文件。</p>
+            <div class="codetrain-preview">
+              <table id="previewTable">
+                <thead>
+                  <tr>
+                    <th>编码</th>
+                    <th>公式</th>
+                    <th>可选列</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td colspan="3" class="codetrain-empty">上传文件后显示表头和首尾数据</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="codetrain-card">
+            <h3>提示项与结果项</h3>
+            <p class="codetrain-note">上传文件后，可在第 3 列起的每一列勾选“提示项”或“结果项”。</p>
+            <div id="columnOptions" class="column-options">
+              <div class="column-option">
+                <strong>可选列</strong>
+                <label><input type="checkbox" disabled /> 提示项</label>
+                <label><input type="checkbox" disabled /> 结果项</label>
+              </div>
+            </div>
+          </section>
+
+          <section class="codetrain-card">
+            <h3>训练设置</h3>
+            <div class="settings-grid">
+              <label>训练模式
+                <select id="modeSelect">
+                  <option value="display">编码展示模式</option>
+                  <option value="choice">公式选择模式</option>
+                </select>
+              </label>
+              <label id="optionCountWrap" class="hidden">选项数量
+                <select id="optionCountSelect">
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4" selected>4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                </select>
+              </label>
+              <label id="stepCountWrap" class="hidden">选项步数
+                <select id="stepCountSelect">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3" selected>3</option>
+                  <option value="4">4</option>
+                </select>
+              </label>
+            </div>
+            <div class="codetrain-checks">
+              <label><input type="checkbox" id="timerToggle" /> 启用计时模式</label>
+              <label><input type="checkbox" id="cubeToggle" checked /> 显示魔方</label>
+            </div>
+          </section>
+
+          <div class="settings-actions">
+            <button type="button" id="startTrainBtn" class="button primary" disabled>开始训练</button>
+          </div>
+        </div>
+
+        <div id="trainingView" class="codetrain-wrap hidden">
+          <div class="training-topbar">
+            <div class="training-meta">
+              <span id="progressText">1 / 0</span>
+              <span id="trainingName"></span>
+            </div>
+            <div id="timerDisplay" class="timer-display hidden">0s</div>
+            <div class="training-topbar-actions">
+              <button type="button" id="toggleCubeBtn" class="button small">显示魔方</button>
+              <button type="button" id="backToSettingsBtn" class="button small danger-button">回到设置</button>
+              <button type="button" id="endTrainBtn" class="button small danger-button">结束训练</button>
+            </div>
+          </div>
+
+          <div id="activeTraining">
+            <section class="codetrain-card question-card">
+              <div id="questionCode" class="code-display">—</div>
+              <div id="hintList" class="hint-list"></div>
+            </section>
+
+            <div class="difficulty-bar">
+              <button type="button" class="difficulty-btn instant" data-difficulty="instant">秒会</button>
+              <button type="button" class="difficulty-btn think" data-difficulty="think">要想想</button>
+              <button type="button" class="difficulty-btn unknown" data-difficulty="unknown">不会</button>
+            </div>
+
+            <section id="choicePanel" class="codetrain-card hidden">
+              <div id="optionsGrid" class="options-grid"></div>
+            </section>
+
+            <section class="answer-card">
+              <div id="answerArea" class="answer-area">答案与结果将显示在这里</div>
+            </section>
+
+            <div id="cubeArea" class="cube-area">
+              <div class="cube-placeholder">魔方显示区域（后续接入 twisty.js）</div>
+            </div>
+
+            <div class="training-actions">
+              <button type="button" id="prevBtn" class="button small">上一题</button>
+              <button type="button" id="answerBtn" class="button small">答案</button>
+              <button type="button" id="nextBtn" class="button small">下一题</button>
+            </div>
+          </div>
+
+          <section id="cycleCompletePanel" class="codetrain-card cycle-complete hidden">
+            <h3>本轮完成</h3>
+            <p>你已完成本训练的全部题目。</p>
+            <button type="button" id="restartCycleBtn" class="button primary">再来一轮</button>
+            <button type="button" id="cycleBackBtn" class="button">回到设置界面</button>
+          </section>
+        </div>
+
+        <footer id="footer" style="text-align: center;">
+          <div class="inner">
+            <ul class="copyright">
+              <li>© 2024 Zhi Qiao. All rights reserved.</li>
+              <li>Github: <a href="https://github.com/spooncuber/spooncuber.github.io">bldtrainer</a></li>
+              <li>License: <a href="https://www.gnu.org/licenses">GPL-3.0 license</a></li>
+              <li>Powered by <a href="http://html5up.net">HTML5 UP</a></li>
+              <li><a href="cookie.html">Cookie 设置</a></li>
+            </ul>
+          </div>
+        </footer>
+      </div>
+    </div>
+  </div>
+  <script src="assets/js/jquery.min.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/setcode.js"></script>
+  <script src="assets/js/language.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/xlsx.full.min.js"></script>
+  <script src="assets/js/codetrain.js"></script>
+</body>
+
+</html>

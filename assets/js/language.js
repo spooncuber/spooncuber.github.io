@@ -1,7 +1,7 @@
 const arrLang = {    
     "zh": {
-        "title": "三盲训练器(V-0.3.3)",
-        "version": "Version: 0.3.3 UpdateTime: 202611292325",
+        "title": "三盲训练器(V-0.3.4)",
+        "version": "Version: 0.3.4 UpdateTime: 202612020111",
         "resources": "盲拧资源汇总",
         "download": "文件下载页面",
         "timer": "计时器",
@@ -18,6 +18,7 @@ const arrLang = {
         "cornerfloat":"角块浮动训练",
         "description": "三盲训练器的在线网页版本。",
         "codetrainer": "编码识别训练",
+        "codetrain": "随机编码训练",
         "corner": "角块",
         "twists": "翻角公式库",
         "edge": "棱块",
@@ -151,6 +152,7 @@ const arrLang = {
         "ltef": "LTEF",
         "5style": "5-Style",
         "code": "Lettering Scheme",
+        "codetrain": "Random Code Trainer",
         "introduction": "Readme",
         "cornerHint": "Please enter 3 letter pairs (buffer-position1-position2) you want to query (eg. JAD)",
         "edgeHint": "Please enter 3 letter pairs (buffer-position1-position2) you want to query (eg. ACG)",
@@ -274,6 +276,7 @@ const arrLang = {
         "ltef": "LTEF",
         "5style": "5-Style",
         "code": "ナンバリング設定",
+        "codetrain": "ランダムナンバリング練習",
         "introduction": "Readme",
         "cornerHint": "検索したい3ナンバリング（バッファ-位置1-位置2）を入力してください（例：JAD）",
         "edgeHint": "検索したい3ナンバリング（バッファ-位置1-位置2）を入力してください（例：ACG）",
