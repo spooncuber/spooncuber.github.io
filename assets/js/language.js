@@ -1,8 +1,9 @@
 const arrLang = {    
     "zh": {
         "title": "三盲训练器(V-0.3.5)",
-        "version": "Version: 0.3.4 UpdateTime: 202612020136",
+        "version": "Version: 0.3.5 UpdateTime: 202612022340",
         "resources": "盲拧资源汇总",
+        "cookiesettings": "Cookie 设置",
         "download": "文件下载页面",
         "timer": "计时器",
         "edgetrainer": "棱块公式训练",
@@ -153,6 +154,7 @@ const arrLang = {
         "5style": "5-Style",
         "code": "Lettering Scheme",
         "codetrain": "Random Code Trainer",
+        "cookiesettings": "Cookie Settings",
         "introduction": "Readme",
         "cornerHint": "Please enter 3 letter pairs (buffer-position1-position2) you want to query (eg. JAD)",
         "edgeHint": "Please enter 3 letter pairs (buffer-position1-position2) you want to query (eg. ACG)",
@@ -277,6 +279,7 @@ const arrLang = {
         "5style": "5-Style",
         "code": "ナンバリング設定",
         "codetrain": "ランダムナンバリング練習",
+        "cookiesettings": "Cookie設定",
         "introduction": "Readme",
         "cornerHint": "検索したい3ナンバリング（バッファ-位置1-位置2）を入力してください（例：JAD）",
         "edgeHint": "検索したい3ナンバリング（バッファ-位置1-位置2）を入力してください（例：ACG）",

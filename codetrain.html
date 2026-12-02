@@ -166,7 +166,9 @@
 
     .settings-actions {
       display: flex;
+      flex-wrap: wrap;
       justify-content: center;
+      gap: 0.8em;
       padding-top: 0.4em;
     }
 
@@ -285,16 +287,26 @@
     }
 
     .answer-card {
-      margin-bottom: 1.2em;
-    }
-
-    .answer-area {
       background: rgba(0, 0, 0, 0.04);
       border-radius: 10px;
       min-height: 5.5em;
+      margin-bottom: 1.2em;
       padding: 1em 1.2em;
       line-height: 1.8;
       text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .answer-area {
+      width: 100%;
+    }
+
+    .answer-card .timer-display {
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      line-height: 1.1;
     }
 
     .answer-area .answer-title {
@@ -311,10 +323,6 @@
     .answer-title.wrong {
       color: #d32f2f;
       font-weight: 700;
-    }
-
-    .answer-placeholder {
-      color: #999;
     }
 
     .answer-correct-option {
@@ -355,18 +363,38 @@
       margin: 0;
     }
 
-    .cube-placeholder {
-      background: rgba(255, 255, 255, 0.96);
-      border: 2px dashed rgba(0, 0, 0, 0.18);
-      border-radius: 10px;
-      height: 14em;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #999;
+    .cube-drag-handle {
+      background: rgba(0, 0, 0, 0.06);
+      border-radius: 10px 10px 0 0;
+      padding: 0.35em 0.5em;
+      color: #777;
+      font-size: 0.75em;
       text-align: center;
-      padding: 1em;
+      cursor: move;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .cube-drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .cube-stage {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      border-radius: 0 0 10px 10px;
+      height: 14em;
+      overflow: hidden;
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+    }
+
+    .cube-stage twisty-player {
+      width: 100%;
+      height: 100%;
+    }
+
+    #cubeArea.is-dragging .cube-stage {
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.24);
     }
 
     .training-topbar-actions {
@@ -399,6 +427,11 @@
 
     .hidden {
       display: none !important;
+    }
+
+    .cube-hidden {
+      opacity: 0;
+      pointer-events: none;
     }
 
     .cycle-complete {
@@ -466,24 +499,28 @@
       }
 
       .answer-card {
-        margin-bottom: 0.75em;
-      }
-
-      .answer-area {
         min-height: 3.3em;
+        margin-bottom: 0.75em;
         padding: 0.6em 0.8em;
         line-height: 1.5;
       }
 
-      #cubeArea {
-        width: min(9em, 30vw);
-        right: 0.4em;
+      .answer-card .timer-display {
+        font-size: clamp(1.6rem, 9vw, 2.4rem);
       }
 
-      .cube-placeholder {
-        height: 8em;
-        font-size: 0.75em;
-        padding: 0.5em;
+      #cubeArea {
+        width: min(7em, 26vw);
+        right: 0.35em;
+      }
+
+      .cube-drag-handle {
+        padding: 0.25em 0.4em;
+        font-size: 0.65em;
+      }
+
+      .cube-stage {
+        height: 5.5em;
       }
 
       .training-actions .button {
@@ -533,7 +570,8 @@
               <select id="historySelect">
                 <option value="">暂无历史训练</option>
               </select>
-              <button type="button" id="editHistoryBtn" disabled>编辑</button>
+              <button type="button" id="renameTrainBtn" disabled>重命名</button>
+              <button type="button" id="editHistoryBtn" disabled>删除</button>
             </div>
             <p class="codetrain-note">选择历史训练可继续复习。上传新的表格文件会新建一项训练。</p>
           </section>
@@ -602,6 +640,34 @@
                   <option value="4">4</option>
                 </select>
               </label>
+              <label>调整坐标
+                <select id="codetrainOrientation">
+                  <option value="0">白顶绿前</option>
+                  <option value="1">白顶红前</option>
+                  <option value="2">白顶蓝前</option>
+                  <option value="3">白顶橙前</option>
+                  <option value="4">黄顶蓝前</option>
+                  <option value="5" selected>黄顶红前</option>
+                  <option value="6">黄顶绿前</option>
+                  <option value="7">黄顶橙前</option>
+                  <option value="8">绿顶黄前</option>
+                  <option value="9">绿顶红前</option>
+                  <option value="10">绿顶白前</option>
+                  <option value="11">绿顶橙前</option>
+                  <option value="12">蓝顶白前</option>
+                  <option value="13">蓝顶红前</option>
+                  <option value="14">蓝顶黄前</option>
+                  <option value="15">蓝顶橙前</option>
+                  <option value="16">红顶绿前</option>
+                  <option value="17">红顶黄前</option>
+                  <option value="18">红顶蓝前</option>
+                  <option value="19">红顶白前</option>
+                  <option value="20">橙顶绿前</option>
+                  <option value="21">橙顶白前</option>
+                  <option value="22">橙顶蓝前</option>
+                  <option value="23">橙顶黄前</option>
+                </select>
+              </label>
             </div>
             <div class="codetrain-checks">
               <label><input type="checkbox" id="timerToggle" /> 启用计时模式</label>
@@ -610,7 +676,8 @@
           </section>
 
           <div class="settings-actions">
-            <button type="button" id="startTrainBtn" class="button primary" disabled>开始训练</button>
+            <button type="button" id="resumeTrainBtn" class="button hidden">继续未完成训练</button>
+            <button type="button" id="startTrainBtn" class="button primary" disabled>开始新的训练</button>
           </div>
         </div>
 
@@ -620,7 +687,6 @@
               <span id="progressText">1 / 0</span>
               <span id="trainingName"></span>
             </div>
-            <div id="timerDisplay" class="timer-display hidden">0s</div>
             <div class="training-topbar-actions">
               <button type="button" id="toggleCubeBtn" class="button small">显示魔方</button>
               <button type="button" id="backToSettingsBtn" class="button small danger-button">回到设置</button>
@@ -645,12 +711,9 @@
             </section>
 
             <section class="answer-card">
-              <div id="answerArea" class="answer-area">答案与结果将显示在这里</div>
+              <div id="timerDisplay" class="timer-display hidden">0s</div>
+              <div id="answerArea" class="answer-area"></div>
             </section>
-
-            <div id="cubeArea" class="cube-area">
-              <div class="cube-placeholder">魔方显示区域（后续接入 twisty.js）</div>
-            </div>
 
             <div class="training-actions">
               <button type="button" id="prevBtn" class="button small">上一题</button>
@@ -665,6 +728,11 @@
             <button type="button" id="restartCycleBtn" class="button primary">再来一轮</button>
             <button type="button" id="cycleBackBtn" class="button">回到设置界面</button>
           </section>
+        </div>
+
+        <div id="cubeArea" class="cube-area cube-hidden">
+          <div id="cubeDragHandle" class="cube-drag-handle">拖动魔方</div>
+          <div id="cubeStage" class="cube-stage"></div>
         </div>
 
         <footer id="footer" style="text-align: center;">
@@ -688,6 +756,7 @@
   <script src="assets/js/utils.js"></script>
   <script src="assets/js/xlsx.full.min.js"></script>
   <script src="assets/js/codetrain.js"></script>
+  <script src="assets/js/cubing/twisty.js" type="module" async></script>
 </body>
 
 </html>

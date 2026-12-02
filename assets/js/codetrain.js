@@ -1,9 +1,10 @@
 "use strict";
 
 const CODETRAIN_STORAGE_KEY = "codetrainData";
+const CODETRAIN_ORIENTATION_COOKIE = "bldinput_cubeorientation";
 const CODETRAIN_FACES = ["R", "L", "U", "D", "F", "B"];
 const CODETRAIN_DIFFICULTIES = ["instant", "think", "unknown"];
-const CODETRAIN_CUBE_PLACEHOLDER_ENABLED = false;
+const CODETRAIN_CUBE_PLACEHOLDER_ENABLED = true;
 const CODETRAIN_OPTION_COLUMN_LAYOUTS = {
   2: [2, 1],
   3: [3, 1],
@@ -15,6 +16,7 @@ const CODETRAIN_OPTION_COLUMN_LAYOUTS = {
 let codetrainDb = { version: 1, trainings: [] };
 let currentTraining = null;
 let currentSession = null;
+let cubeDragState = null;
 
 const codetrainUi = {};
 
@@ -24,15 +26,22 @@ function initCodetrain() {
   cacheCodetrainUi();
   loadCodetrainDatabase();
   bindCodetrainEvents();
+  applyOrientationCookieToUi();
   refreshHistorySelect();
   updateModeSettingsVisibility();
-  clearSettingsDisplay();
+  const resumable = findResumableTraining();
+  if (resumable) {
+    loadTrainingIntoSettings(resumable);
+  } else {
+    clearSettingsDisplay();
+  }
 }
 
 function cacheCodetrainUi() {
   codetrainUi.settingsView = document.getElementById("settingsView");
   codetrainUi.trainingView = document.getElementById("trainingView");
   codetrainUi.historySelect = document.getElementById("historySelect");
+  codetrainUi.renameTrainBtn = document.getElementById("renameTrainBtn");
   codetrainUi.editHistoryBtn = document.getElementById("editHistoryBtn");
   codetrainUi.fileInput = document.getElementById("fileInput");
   codetrainUi.fileName = document.getElementById("fileName");
@@ -44,8 +53,10 @@ function cacheCodetrainUi() {
   codetrainUi.optionCountSelect = document.getElementById("optionCountSelect");
   codetrainUi.stepCountWrap = document.getElementById("stepCountWrap");
   codetrainUi.stepCountSelect = document.getElementById("stepCountSelect");
+  codetrainUi.orientationSelect = document.getElementById("codetrainOrientation");
   codetrainUi.timerToggle = document.getElementById("timerToggle");
   codetrainUi.cubeToggle = document.getElementById("cubeToggle");
+  codetrainUi.resumeTrainBtn = document.getElementById("resumeTrainBtn");
   codetrainUi.startTrainBtn = document.getElementById("startTrainBtn");
   codetrainUi.progressText = document.getElementById("progressText");
   codetrainUi.trainingName = document.getElementById("trainingName");
@@ -59,6 +70,9 @@ function cacheCodetrainUi() {
   codetrainUi.optionsGrid = document.getElementById("optionsGrid");
   codetrainUi.answerArea = document.getElementById("answerArea");
   codetrainUi.cubeArea = document.getElementById("cubeArea");
+  codetrainUi.cubeDragHandle = document.getElementById("cubeDragHandle");
+  codetrainUi.cubeStage = document.getElementById("cubeStage");
+  codetrainUi.cubePlayer = null;
   codetrainUi.prevBtn = document.getElementById("prevBtn");
   codetrainUi.answerBtn = document.getElementById("answerBtn");
   codetrainUi.nextBtn = document.getElementById("nextBtn");
@@ -72,19 +86,26 @@ function cacheCodetrainUi() {
 function bindCodetrainEvents() {
   codetrainUi.fileInput.addEventListener("change", handleFileUpload);
   codetrainUi.historySelect.addEventListener("change", handleHistoryChange);
+  codetrainUi.renameTrainBtn.addEventListener("click", handleRenameTraining);
   codetrainUi.editHistoryBtn.addEventListener("click", handleDeleteTraining);
   codetrainUi.modeSelect.addEventListener("change", updateModeSettingsVisibility);
-  codetrainUi.startTrainBtn.addEventListener("click", startTraining);
+  codetrainUi.orientationSelect.addEventListener("change", persistOrientationCookie);
+  codetrainUi.resumeTrainBtn.addEventListener("click", handleResumeTraining);
+  codetrainUi.startTrainBtn.addEventListener("click", handleStartNewTraining);
   codetrainUi.difficultyButtons.forEach((button) => {
     button.addEventListener("click", handleDifficultyClick);
   });
   codetrainUi.prevBtn.addEventListener("click", goToPreviousQuestion);
   codetrainUi.answerBtn.addEventListener("click", handleAnswerClick);
   codetrainUi.nextBtn.addEventListener("click", goToNextQuestion);
+  codetrainUi.cubeDragHandle.addEventListener("pointerdown", startCubeDrag);
+  codetrainUi.cubeDragHandle.addEventListener("pointermove", moveCubeDrag);
+  codetrainUi.cubeDragHandle.addEventListener("pointerup", endCubeDrag);
+  codetrainUi.cubeDragHandle.addEventListener("pointercancel", endCubeDrag);
   codetrainUi.toggleCubeBtn.addEventListener("click", toggleCubeVisibility);
   codetrainUi.endTrainBtn.addEventListener("click", confirmEndTraining);
-  codetrainUi.backToSettingsBtn.addEventListener("click", confirmBackToSettings);
-  codetrainUi.cycleBackBtn.addEventListener("click", endTraining);
+  codetrainUi.backToSettingsBtn.addEventListener("click", handleBackToSettings);
+  codetrainUi.cycleBackBtn.addEventListener("click", () => endTraining(false));
   codetrainUi.restartCycleBtn.addEventListener("click", restartCycle);
   window.addEventListener("resize", () => {
     if (!currentSession) {
@@ -97,7 +118,13 @@ function bindCodetrainEvents() {
       layoutOptionsGrid(question);
     });
   });
-  window.addEventListener("beforeunload", clearTimerInterval);
+  window.addEventListener("beforeunload", () => {
+    if (currentSession && !currentSession.completed) {
+      stopTimer(getCurrentQuestion());
+      saveProgressSnapshot();
+    }
+    clearTimerInterval();
+  });
 }
 
 function loadCodetrainDatabase() {
@@ -116,6 +143,40 @@ function loadCodetrainDatabase() {
   } catch (error) {
     codetrainDb = { version: 1, trainings: [] };
   }
+}
+
+function getCookieValue(name) {
+  const cookies = document.cookie ? document.cookie.split(";") : [];
+  for (let i = 0; i < cookies.length; i += 1) {
+    const part = cookies[i].trim();
+    if (part.indexOf(`${name}=`) === 0) {
+      try {
+        return decodeURIComponent(part.substring(name.length + 1));
+      } catch (error) {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+function setCookieValue(name, value) {
+  const date = new Date();
+  date.setTime(date.getTime() + 365 * 24 * 60 * 60 * 1000);
+  document.cookie = `${name}=${encodeURIComponent(value)};expires=${date.toUTCString()};path=/;SameSite=Lax`;
+}
+
+function readOrientationCookie() {
+  const value = parseInt(getCookieValue(CODETRAIN_ORIENTATION_COOKIE), 10);
+  return Number.isFinite(value) ? clampNumber(value, 0, 23) : 5;
+}
+
+function applyOrientationCookieToUi() {
+  codetrainUi.orientationSelect.value = String(readOrientationCookie());
+}
+
+function persistOrientationCookie() {
+  setCookieValue(CODETRAIN_ORIENTATION_COOKIE, codetrainUi.orientationSelect.value);
 }
 
 function saveCodetrainDatabase() {
@@ -251,7 +312,7 @@ function parseTrainingMatrix(matrix) {
       }
     }
 
-    rows.push({ code, formula, extras });
+    rows.push({ code, formula, extras, seen: 0 });
   }
 
   return { headers, rows, invalidRows };
@@ -280,6 +341,7 @@ function createTraining(fileName, headers, rows) {
       mode: "display",
       optionCount: 4,
       stepCount: 3,
+      orientation: 5,
       timerEnabled: false,
       cubeVisible: true,
     },
@@ -313,6 +375,7 @@ function refreshHistorySelect(selectedId) {
     codetrainUi.historySelect.value = "";
   }
 
+  codetrainUi.renameTrainBtn.disabled = !currentTraining;
   codetrainUi.editHistoryBtn.disabled = !currentTraining;
 }
 
@@ -328,6 +391,45 @@ function handleHistoryChange() {
   }
   currentTraining = training;
   loadTrainingIntoSettings(training);
+}
+
+function handleRenameTraining() {
+  if (!currentTraining) {
+    return;
+  }
+
+  const input = window.prompt("请输入新的训练名：", currentTraining.name);
+  if (input === null) {
+    return;
+  }
+
+  const name = input.trim();
+  if (!name) {
+    window.alert("训练名不能为空。");
+    return;
+  }
+  if (name === currentTraining.name) {
+    return;
+  }
+  if (
+    codetrainDb.trainings.some((training) => {
+      return training.id !== currentTraining.id && training.name === name;
+    })
+  ) {
+    window.alert("该训练名已存在，请换一个。");
+    return;
+  }
+
+  currentTraining.name = name;
+  saveCodetrainDatabase();
+  codetrainUi.fileName.textContent = `训练名：${name}（文件：${currentTraining.fileName}）`;
+  refreshHistorySelect(currentTraining.id);
+  setCodetrainStatus(
+    `已重命名为「${name}」。共 ${currentTraining.rows.length} 行数据，上传时间：${formatDateTime(
+      currentTraining.uploadedAt
+    )}`,
+    false
+  );
 }
 
 function handleDeleteTraining() {
@@ -349,6 +451,7 @@ function handleDeleteTraining() {
 }
 
 function loadTrainingIntoSettings(training) {
+  ensureTrainingSeenFlags(training);
   currentTraining = training;
   codetrainUi.fileName.textContent = `训练名：${training.name}（文件：${training.fileName}）`;
   setCodetrainStatus(
@@ -371,8 +474,185 @@ function loadTrainingIntoSettings(training) {
   );
   updateModeSettingsVisibility();
   codetrainUi.startTrainBtn.disabled = false;
+  codetrainUi.renameTrainBtn.disabled = false;
   codetrainUi.editHistoryBtn.disabled = false;
   refreshHistorySelect(training.id);
+  updateResumeButton();
+}
+
+function ensureTrainingSeenFlags(training) {
+  if (!training || !Array.isArray(training.rows)) {
+    return;
+  }
+  let changed = false;
+  training.rows.forEach((row) => {
+    if (row.seen !== 0 && row.seen !== 1) {
+      row.seen = row.seen ? 1 : 0;
+      changed = true;
+    }
+  });
+  if (changed) {
+    saveCodetrainDatabase();
+  }
+}
+
+function resetTrainingSeenFlags(training) {
+  if (!training || !Array.isArray(training.rows)) {
+    return;
+  }
+  training.rows.forEach((row) => {
+    row.seen = 0;
+  });
+}
+
+function hasUnfinishedProgress(training) {
+  const progress = training && training.progress;
+  if (!progress || !Array.isArray(progress.questions) || !progress.questions.length) {
+    return false;
+  }
+  if (progress.completed) {
+    return false;
+  }
+  const index = Number.isInteger(progress.index) ? progress.index : 0;
+  return index >= 0 && index < progress.questions.length;
+}
+
+function findResumableTraining() {
+  return (
+    codetrainDb.trainings
+      .filter((training) => hasUnfinishedProgress(training))
+      .sort((a, b) => {
+        const aTime = new Date(a.progress.updatedAt || a.uploadedAt).getTime();
+        const bTime = new Date(b.progress.updatedAt || b.uploadedAt).getTime();
+        return bTime - aTime;
+      })[0] || null
+  );
+}
+
+function updateResumeButton() {
+  const available = Boolean(currentTraining && hasUnfinishedProgress(currentTraining));
+  codetrainUi.resumeTrainBtn.classList.toggle("hidden", !available);
+  codetrainUi.resumeTrainBtn.disabled = !available;
+}
+
+function buildProgressSnapshot() {
+  if (!currentSession || currentSession.completed) {
+    return null;
+  }
+  return {
+    updatedAt: new Date().toISOString(),
+    mode: currentSession.mode,
+    optionCount: currentSession.optionCount,
+    stepCount: currentSession.stepCount,
+    orientation: currentSession.orientation,
+    timerEnabled: currentSession.timerEnabled,
+    cubeVisible: currentSession.cubeVisible,
+    hintColumns: currentSession.hintColumns.slice(),
+    resultColumns: currentSession.resultColumns.slice(),
+    cubePosition: currentSession.cubePosition ? { ...currentSession.cubePosition } : null,
+    index: currentSession.index,
+    questions: currentSession.questions.map((question) => ({
+      rowIndex: question.rowIndex,
+      options: question.options ? question.options.slice() : null,
+      correctOption: question.correctOption,
+      selectedOption: question.selectedOption,
+      revealed: question.revealed,
+      difficulty: question.difficulty,
+      elapsedMs: question.elapsedMs,
+      recordIndex: question.recordIndex == null ? null : question.recordIndex,
+    })),
+  };
+}
+
+function saveProgressSnapshot() {
+  if (!currentTraining || !currentSession || currentSession.completed) {
+    return;
+  }
+  const snapshot = buildProgressSnapshot();
+  if (!snapshot) {
+    return;
+  }
+  currentTraining.progress = snapshot;
+  saveCodetrainDatabase();
+  updateResumeButton();
+}
+
+function clearTrainingProgress(training) {
+  if (training) {
+    training.progress = null;
+  }
+}
+
+function restoreSessionFromProgress(training) {
+  if (!hasUnfinishedProgress(training)) {
+    return null;
+  }
+
+  const progress = training.progress;
+  const records = Array.isArray(training.records) ? training.records : [];
+  const questions = [];
+
+  for (const saved of progress.questions) {
+    const row = training.rows[saved.rowIndex];
+    if (!row) {
+      return null;
+    }
+    const question = {
+      rowIndex: saved.rowIndex,
+      code: row.code,
+      formula: row.formula,
+      extras: row.extras || {},
+      tokens: tokenizeFormula(row.formula),
+      options: Array.isArray(saved.options) ? saved.options.slice() : null,
+      correctOption: saved.correctOption || null,
+      selectedOption: saved.selectedOption || null,
+      revealed: Boolean(saved.revealed),
+      difficulty: saved.difficulty || null,
+      elapsedMs: Number.isFinite(saved.elapsedMs) ? saved.elapsedMs : null,
+      record: null,
+      recordIndex:
+        Number.isInteger(saved.recordIndex) && saved.recordIndex >= 0
+          ? saved.recordIndex
+          : null,
+    };
+    if (question.recordIndex != null) {
+      question.record = records[question.recordIndex] || null;
+    }
+    questions.push(question);
+  }
+
+  if (!questions.length) {
+    return null;
+  }
+
+  return {
+    trainingId: training.id,
+    mode: progress.mode === "choice" ? "choice" : "display",
+    optionCount: clampNumber(progress.optionCount ?? 4, 2, 6),
+    stepCount: clampNumber(progress.stepCount ?? 3, 1, 4),
+    orientation: clampNumber(progress.orientation ?? 5, 0, 23),
+    timerEnabled: Boolean(progress.timerEnabled),
+    cubeVisible: progress.cubeVisible !== false,
+    hintColumns: Array.isArray(progress.hintColumns) ? progress.hintColumns.slice() : [],
+    resultColumns: Array.isArray(progress.resultColumns) ? progress.resultColumns.slice() : [],
+    questions,
+    index: clampNumber(progress.index ?? 0, 0, questions.length - 1),
+    timerRunning: false,
+    timerStart: 0,
+    timerInterval: null,
+    completed: false,
+    cubePosition: progress.cubePosition ? { ...progress.cubePosition } : null,
+  };
+}
+
+function markQuestionSeen(question) {
+  if (!currentTraining || !question) {
+    return;
+  }
+  const row = currentTraining.rows[question.rowIndex];
+  if (row) {
+    row.seen = 1;
+  }
 }
 
 function renderPreview(headers, rows) {
@@ -491,12 +771,14 @@ function getCheckedColumns(role) {
 }
 
 function collectSettingsFromUi() {
+  const orientation = parseInt(codetrainUi.orientationSelect.value, 10);
   return {
     hintColumns: getCheckedColumns("hint"),
     resultColumns: getCheckedColumns("result"),
     mode: codetrainUi.modeSelect.value,
     optionCount: clampNumber(parseInt(codetrainUi.optionCountSelect.value, 10) || 4, 2, 6),
     stepCount: clampNumber(parseInt(codetrainUi.stepCountSelect.value, 10) || 3, 1, 4),
+    orientation: clampNumber(Number.isFinite(orientation) ? orientation : 5, 0, 23),
     timerEnabled: codetrainUi.timerToggle.checked,
     cubeVisible: codetrainUi.cubeToggle.checked,
   };
@@ -552,8 +834,26 @@ function clearSettingsDisplay() {
   codetrainUi.timerToggle.checked = false;
   codetrainUi.cubeToggle.checked = true;
   codetrainUi.startTrainBtn.disabled = true;
+  codetrainUi.renameTrainBtn.disabled = true;
   codetrainUi.editHistoryBtn.disabled = true;
   updateModeSettingsVisibility();
+  updateResumeButton();
+}
+
+function enterTrainingSession() {
+  if (!currentTraining || !currentSession) {
+    return;
+  }
+  codetrainUi.settingsView.classList.add("hidden");
+  codetrainUi.trainingView.classList.remove("hidden");
+  codetrainUi.trainingName.textContent = currentTraining.name;
+  codetrainUi.activeTraining.classList.remove("hidden");
+  codetrainUi.cycleCompletePanel.classList.add("hidden");
+  applyCubeVisibility();
+  codetrainUi.choicePanel.classList.toggle("hidden", currentSession.mode !== "choice");
+  codetrainUi.timerDisplay.classList.toggle("hidden", !currentSession.timerEnabled);
+  renderQuestion(true);
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function startTraining() {
@@ -564,19 +864,58 @@ function startTraining() {
 
   const settings = collectSettingsFromUi();
   currentTraining.settings = settings;
-  saveCodetrainDatabase();
-
   currentSession = buildSession(currentTraining, settings);
-  codetrainUi.settingsView.classList.add("hidden");
-  codetrainUi.trainingView.classList.remove("hidden");
-  codetrainUi.trainingName.textContent = currentTraining.name;
-  codetrainUi.activeTraining.classList.remove("hidden");
-  codetrainUi.cycleCompletePanel.classList.add("hidden");
-  applyCubeVisibility();
-  codetrainUi.choicePanel.classList.toggle("hidden", settings.mode !== "choice");
-  codetrainUi.timerDisplay.classList.toggle("hidden", !settings.timerEnabled);
-  renderQuestion(true);
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  saveCodetrainDatabase();
+  enterTrainingSession();
+}
+
+function handleStartNewTraining() {
+  if (!currentTraining) {
+    setCodetrainStatus("请先上传或选择一项训练。", true);
+    return;
+  }
+
+  if (hasUnfinishedProgress(currentTraining)) {
+    const ok = window.confirm("开始新的训练会清空旧训练进度");
+    if (!ok) {
+      return;
+    }
+  }
+
+  resetTrainingSeenFlags(currentTraining);
+  clearTrainingProgress(currentTraining);
+  saveCodetrainDatabase();
+  updateResumeButton();
+  startTraining();
+}
+
+function handleResumeTraining() {
+  if (!currentTraining || !hasUnfinishedProgress(currentTraining)) {
+    return;
+  }
+
+  const session = restoreSessionFromProgress(currentTraining);
+  if (!session) {
+    clearTrainingProgress(currentTraining);
+    saveCodetrainDatabase();
+    updateResumeButton();
+    setCodetrainStatus("旧训练进度已失效，请开始新的训练。", true);
+    return;
+  }
+
+  currentSession = session;
+  currentSession.orientation = readOrientationCookie();
+  enterTrainingSession();
+}
+
+function handleBackToSettings() {
+  if (!currentSession) {
+    endTraining(false);
+    return;
+  }
+  stopTimer(getCurrentQuestion());
+  saveProgressSnapshot();
+  endTraining(true);
 }
 
 function buildSession(training, settings) {
@@ -596,6 +935,7 @@ function buildSession(training, settings) {
       difficulty: null,
       elapsedMs: null,
       record: null,
+      recordIndex: null,
     };
   });
 
@@ -604,6 +944,7 @@ function buildSession(training, settings) {
     mode: settings.mode,
     optionCount: clampNumber(settings.optionCount, 2, 6),
     stepCount: clampNumber(settings.stepCount, 1, 4),
+    orientation: clampNumber(settings.orientation ?? 5, 0, 23),
     timerEnabled: Boolean(settings.timerEnabled),
     cubeVisible: Boolean(settings.cubeVisible),
     hintColumns: settings.hintColumns.slice(),
@@ -614,6 +955,7 @@ function buildSession(training, settings) {
     timerStart: 0,
     timerInterval: null,
     completed: false,
+    cubePosition: settings.cubePosition ? { ...settings.cubePosition } : null,
   };
 }
 
@@ -630,6 +972,7 @@ function renderQuestion(startTimerNow) {
     return;
   }
 
+  markQuestionSeen(question);
   codetrainUi.progressText.textContent = `${currentSession.index + 1} / ${currentSession.questions.length}`;
   codetrainUi.questionCode.textContent = question.code;
   renderHints(question);
@@ -644,15 +987,21 @@ function renderQuestion(startTimerNow) {
   }
 
   renderAnswer(question);
+  updateCubeAlg(question);
   codetrainUi.prevBtn.disabled = currentSession.index === 0;
   codetrainUi.nextBtn.disabled = currentSession.mode === "choice" && !question.revealed;
   codetrainUi.answerBtn.disabled = question.revealed;
   applyCubeVisibility();
-  codetrainUi.timerDisplay.classList.toggle("hidden", !currentSession.timerEnabled);
+  codetrainUi.timerDisplay.classList.toggle(
+    "hidden",
+    !currentSession.timerEnabled || question.revealed
+  );
 
-  if (currentSession.timerEnabled && startTimerNow) {
+  if (currentSession.timerEnabled && startTimerNow && !question.revealed) {
     startTimer();
   }
+
+  saveProgressSnapshot();
 }
 
 function renderHints(question) {
@@ -708,10 +1057,6 @@ function renderAnswer(question) {
   codetrainUi.answerArea.replaceChildren();
 
   if (!question.revealed) {
-    const placeholder = document.createElement("div");
-    placeholder.className = "answer-placeholder";
-    placeholder.textContent = "答案与结果将显示在这里";
-    codetrainUi.answerArea.append(placeholder);
     return;
   }
 
@@ -861,6 +1206,10 @@ function ensureQuestionOptions(question) {
   const needed = Math.max(1, currentSession.optionCount - 1);
   const distractorTexts = [];
   const seen = new Set([correctNormalized]);
+  const restrictBaseSequence =
+    (currentSession.stepCount === 3 || currentSession.stepCount === 4) &&
+    correctTokens.length >= 3;
+  const correctBaseKey = restrictBaseSequence ? getOptionBaseKey(correctTokens) : null;
 
   const total = currentSession.questions.length;
   const start = total ? Math.floor(Math.random() * total) : 0;
@@ -880,6 +1229,9 @@ function ensureQuestionOptions(question) {
     if (!candidateNormalized || seen.has(candidateNormalized)) {
       continue;
     }
+    if (correctBaseKey && getOptionBaseKey(candidateTokens) === correctBaseKey) {
+      continue;
+    }
     seen.add(candidateNormalized);
     distractorTexts.push(candidateText);
   }
@@ -896,6 +1248,9 @@ function ensureQuestionOptions(question) {
     if (!mutatedNormalized || seen.has(mutatedNormalized)) {
       continue;
     }
+    if (correctBaseKey && getOptionBaseKey(mutatedTokens) === correctBaseKey) {
+      continue;
+    }
     seen.add(mutatedNormalized);
     distractorTexts.push(mutatedText);
   }
@@ -909,6 +1264,13 @@ function getQuestionPrefixTokens(question) {
     return question.formula ? question.formula.split(/\s+/).filter(Boolean) : [];
   }
   return question.tokens.slice(0, Math.min(currentSession.stepCount, question.tokens.length));
+}
+
+function getOptionBaseKey(tokens) {
+  return tokens
+    .slice(0, 3)
+    .map((move) => normalizeMoveText(move).replace(/['2]$/, ""))
+    .join(" ");
 }
 
 function mutateTokens(tokens) {
@@ -960,6 +1322,54 @@ function toggleMoveAmount(move) {
   return `${normalized}2`;
 }
 
+function invertAlgorithm(formula) {
+  return tokenizeFormula(formula)
+    .reverse()
+    .map(invertAlgorithmMove)
+    .join(" ");
+}
+
+function invertAlgorithmMove(move) {
+  const normalized = normalizeMoveText(move);
+  if (normalized.endsWith("2")) {
+    return normalized;
+  }
+  if (normalized.endsWith("'")) {
+    return normalized.slice(0, -1);
+  }
+  return `${normalized}'`;
+}
+
+function getOrientationAlgorithm(value) {
+  switch (Number(value)) {
+    case 0: return "";
+    case 1: return "y ";
+    case 2: return "y2 ";
+    case 3: return "y' ";
+    case 4: return "x2 ";
+    case 5: return "x2 y ";
+    case 6: return "x2 y2 ";
+    case 7: return "x2 y' ";
+    case 8: return "x ";
+    case 9: return "x y ";
+    case 10: return "x y2 ";
+    case 11: return "x y' ";
+    case 12: return "x' ";
+    case 13: return "x' y ";
+    case 14: return "x' y2 ";
+    case 15: return "x' y' ";
+    case 16: return "z' ";
+    case 17: return "z' y ";
+    case 18: return "z' y2 ";
+    case 19: return "z' y' ";
+    case 20: return "z ";
+    case 21: return "z y ";
+    case 22: return "z y2 ";
+    case 23: return "z y' ";
+    default: return "x2 y ";
+  }
+}
+
 function randomMove() {
   const face = CODETRAIN_FACES[Math.floor(Math.random() * CODETRAIN_FACES.length)];
   const suffixes = ["", "'", "2"];
@@ -1002,7 +1412,7 @@ function handleDifficultyClick(event) {
   const record = ensureQuestionRecord(question);
   record.difficulty = value;
   record.elapsedMs = currentElapsedMs(question);
-  saveCodetrainDatabase();
+  saveProgressSnapshot();
 }
 
 function ensureQuestionRecord(question) {
@@ -1027,6 +1437,7 @@ function ensureQuestionRecord(question) {
 
   question.record = record;
   if (currentTraining) {
+    question.recordIndex = currentTraining.records.length;
     currentTraining.records.push(record);
   }
   return record;
@@ -1132,7 +1543,11 @@ function showCycleComplete() {
   codetrainUi.progressText.textContent = `${currentSession.questions.length} / ${currentSession.questions.length}`;
   codetrainUi.activeTraining.classList.add("hidden");
   codetrainUi.cycleCompletePanel.classList.remove("hidden");
+  codetrainUi.cubeArea.classList.add("cube-hidden");
   updateCubeToggleButton();
+  clearTrainingProgress(currentTraining);
+  saveCodetrainDatabase();
+  updateResumeButton();
 }
 
 function restartCycle() {
@@ -1146,8 +1561,10 @@ function restartCycle() {
     mode: currentSession.mode,
     optionCount: currentSession.optionCount,
     stepCount: currentSession.stepCount,
+    orientation: currentSession.orientation,
     timerEnabled: currentSession.timerEnabled,
     cubeVisible: currentSession.cubeVisible,
+    cubePosition: currentSession.cubePosition ? { ...currentSession.cubePosition } : null,
   };
 
   resetTimerDisplay();
@@ -1167,17 +1584,7 @@ function confirmEndTraining() {
   if (!window.confirm("确定要结束本次训练吗？")) {
     return;
   }
-  endTraining();
-}
-
-function confirmBackToSettings() {
-  if (!currentSession) {
-    return;
-  }
-  if (!window.confirm("确定要回到设置界面吗？")) {
-    return;
-  }
-  endTraining();
+  endTraining(false);
 }
 
 function toggleCubeVisibility() {
@@ -1192,11 +1599,43 @@ function applyCubeVisibility() {
   const visible =
     CODETRAIN_CUBE_PLACEHOLDER_ENABLED &&
     Boolean(currentSession && currentSession.cubeVisible);
-  codetrainUi.cubeArea.classList.toggle("hidden", !visible);
+  codetrainUi.cubeArea.classList.toggle("cube-hidden", !visible);
   updateCubeToggleButton();
   if (visible) {
+    updateCubeAlg(getCurrentQuestion());
     scheduleCubePosition();
   }
+}
+
+function ensureCubePlayer() {
+  if (codetrainUi.cubePlayer && codetrainUi.cubePlayer.isConnected) {
+    return codetrainUi.cubePlayer;
+  }
+  if (!codetrainUi.cubeStage) {
+    return null;
+  }
+  codetrainUi.cubeStage.replaceChildren();
+  const player = document.createElement("twisty-player");
+  player.id = "codetrainCube";
+  player.setAttribute("control-panel", "none");
+  player.setAttribute("alg", "");
+  codetrainUi.cubeStage.append(player);
+  codetrainUi.cubePlayer = player;
+  return player;
+}
+
+function updateCubeAlg(question) {
+  const player = ensureCubePlayer();
+  if (!player) {
+    return;
+  }
+  if (!currentSession || !question) {
+    player.setAttribute("alg", "");
+    return;
+  }
+  const inverse = invertAlgorithm(question.formula);
+  const orientation = getOrientationAlgorithm(currentSession.orientation);
+  player.setAttribute("alg", `${orientation}${inverse}`.trim());
 }
 
 function updateCubeToggleButton() {
@@ -1212,6 +1651,76 @@ function scheduleCubePosition() {
   window.setTimeout(positionCubeArea, 350);
 }
 
+function startCubeDrag(event) {
+  if (!currentSession || !currentSession.cubeVisible) {
+    return;
+  }
+  if (event.pointerType === "mouse" && event.button !== 0) {
+    return;
+  }
+
+  const area = codetrainUi.cubeArea;
+  const rect = area.getBoundingClientRect();
+  cubeDragState = {
+    pointerId: event.pointerId,
+    offsetX: event.clientX - rect.left,
+    offsetY: event.clientY - rect.top,
+    width: rect.width,
+    height: rect.height,
+  };
+
+  area.classList.add("is-dragging");
+  area.style.left = `${rect.left}px`;
+  area.style.top = `${rect.top}px`;
+  area.style.right = "auto";
+  event.currentTarget.setPointerCapture(event.pointerId);
+  event.preventDefault();
+}
+
+function moveCubeDrag(event) {
+  if (!cubeDragState || event.pointerId !== cubeDragState.pointerId) {
+    return;
+  }
+
+  const area = codetrainUi.cubeArea;
+  const maxLeft = Math.max(8, window.innerWidth - cubeDragState.width - 8);
+  const maxTop = Math.max(8, window.innerHeight - cubeDragState.height - 8);
+  const left = Math.max(8, Math.min(event.clientX - cubeDragState.offsetX, maxLeft));
+  const top = Math.max(8, Math.min(event.clientY - cubeDragState.offsetY, maxTop));
+
+  area.style.left = `${left}px`;
+  area.style.top = `${top}px`;
+  area.style.right = "auto";
+
+  if (currentSession) {
+    currentSession.cubePosition = { left, top };
+  }
+  event.preventDefault();
+}
+
+function endCubeDrag(event) {
+  if (!cubeDragState || event.pointerId !== cubeDragState.pointerId) {
+    return;
+  }
+
+  const area = codetrainUi.cubeArea;
+  area.classList.remove("is-dragging");
+  try {
+    event.currentTarget.releasePointerCapture(event.pointerId);
+  } catch (error) {
+    void error;
+  }
+
+  if (currentSession) {
+    const rect = area.getBoundingClientRect();
+    currentSession.cubePosition = { left: rect.left, top: rect.top };
+  }
+
+  cubeDragState = null;
+  positionCubeArea();
+  event.preventDefault();
+}
+
 function positionCubeArea() {
   if (
     !CODETRAIN_CUBE_PLACEHOLDER_ENABLED ||
@@ -1220,16 +1729,38 @@ function positionCubeArea() {
   ) {
     return;
   }
-  if (codetrainUi.cubeArea.classList.contains("hidden")) {
+  if (codetrainUi.cubeArea.classList.contains("cube-hidden") || cubeDragState) {
     return;
   }
-  const rect = codetrainUi.questionCode.getBoundingClientRect();
+
+  const area = codetrainUi.cubeArea;
+
+  if (currentSession.cubePosition) {
+    const width = area.offsetWidth;
+    const height = area.offsetHeight;
+    const maxLeft = Math.max(8, window.innerWidth - width - 8);
+    const maxTop = Math.max(8, window.innerHeight - height - 8);
+    const left = Math.max(8, Math.min(currentSession.cubePosition.left, maxLeft));
+    const top = Math.max(8, Math.min(currentSession.cubePosition.top, maxTop));
+    currentSession.cubePosition = { left, top };
+    area.style.left = `${left}px`;
+    area.style.top = `${top}px`;
+    area.style.right = "auto";
+    return;
+  }
+
+  area.style.left = "";
+  area.style.right = "";
+  const codeRect = codetrainUi.questionCode.getBoundingClientRect();
+  const card = codetrainUi.questionCode.closest(".question-card");
+  const anchorTop =
+    window.innerWidth <= 736 && card ? card.getBoundingClientRect().top + 4 : codeRect.top - 4;
   const maxTop = Math.max(8, window.innerHeight - 120);
-  const top = Math.max(8, Math.min(rect.top - 4, maxTop));
-  codetrainUi.cubeArea.style.top = `${top}px`;
+  const top = Math.max(8, Math.min(anchorTop, maxTop));
+  area.style.top = `${top}px`;
 }
 
-function endTraining() {
+function endTraining(preserveProgress = false) {
   if (currentSession) {
     stopTimer(getCurrentQuestion());
   }
@@ -1237,14 +1768,30 @@ function endTraining() {
   if (currentSession) {
     currentSession.timerRunning = false;
   }
+  if (cubeDragState) {
+    try {
+      codetrainUi.cubeDragHandle.releasePointerCapture(cubeDragState.pointerId);
+    } catch (error) {
+      void error;
+    }
+    cubeDragState = null;
+  }
+  codetrainUi.cubeArea.classList.remove("is-dragging");
   currentSession = null;
+
+  if (!preserveProgress) {
+    clearTrainingProgress(currentTraining);
+    saveCodetrainDatabase();
+  }
 
   codetrainUi.trainingView.classList.add("hidden");
   codetrainUi.settingsView.classList.remove("hidden");
   codetrainUi.activeTraining.classList.remove("hidden");
   codetrainUi.cycleCompletePanel.classList.add("hidden");
+  codetrainUi.cubeArea.classList.add("cube-hidden");
   codetrainUi.timerDisplay.textContent = "0s";
   updateCubeToggleButton();
+  updateResumeButton();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 

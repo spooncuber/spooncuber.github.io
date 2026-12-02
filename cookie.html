@@ -53,20 +53,46 @@
     }
 
     .cookie-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: auto;
+      line-height: 1.2;
       padding: 0.55em 1.2em;
       border: none;
       border-radius: 6px;
+      box-shadow: none;
       cursor: pointer;
     }
 
+    .cookie-btn:hover,
+    .cookie-btn:active {
+      box-shadow: none;
+    }
+
     .cookie-btn-save {
-      background: #1a7f37;
-      color: #fff;
+      background: transparent;
+      color: #1a7f37 !important;
+      border: 1px solid #1a7f37;
+    }
+
+    .cookie-btn-save:hover,
+    .cookie-btn-save:active {
+      background: transparent;
+      color: #1a7f37 !important;
     }
 
     .cookie-btn-reset {
-      background: #b42318;
-      color: #fff;
+      background: transparent;
+      color: #b42318 !important;
+      border: 1px solid #b42318;
+      margin-left: auto;
+    }
+
+    .cookie-btn-reset:hover,
+    .cookie-btn-reset:active {
+      background: transparent;
+      color: #b42318 !important;
     }
 
     #cookiestatus {
@@ -126,7 +152,7 @@
           </p>
 
           <section class="cookie-group">
-            <h3>编码与缓冲</h3>
+            <h3>编码、缓冲与坐标</h3>
             <div class="cookie-row">
               <label for="f-edgebuffer">棱块缓冲</label>
               <select id="f-edgebuffer" data-cookie-key="edgebuffer" data-default="A">
@@ -166,6 +192,35 @@
               <label for="f-cornerorder">角块借位顺序</label>
               <input type="text" id="f-cornerorder" data-cookie-key="cornerorder" value="GADXWRO"
                 maxlength="7" autocomplete="off">
+            </div>
+            <div class="cookie-row">
+              <label for="f-cubeorientation">打乱/还原坐标</label>
+              <select id="f-cubeorientation" data-cookie-key="cubeorientation" data-default="5">
+                <option value="0">白顶绿前</option>
+                <option value="1">白顶红前</option>
+                <option value="2">白顶蓝前</option>
+                <option value="3">白顶橙前</option>
+                <option value="4">黄顶蓝前</option>
+                <option value="5" selected>黄顶红前</option>
+                <option value="6">黄顶绿前</option>
+                <option value="7">黄顶橙前</option>
+                <option value="8">绿顶黄前</option>
+                <option value="9">绿顶红前</option>
+                <option value="10">绿顶白前</option>
+                <option value="11">绿顶橙前</option>
+                <option value="12">蓝顶白前</option>
+                <option value="13">蓝顶红前</option>
+                <option value="14">蓝顶黄前</option>
+                <option value="15">蓝顶橙前</option>
+                <option value="16">红顶绿前</option>
+                <option value="17">红顶黄前</option>
+                <option value="18">红顶蓝前</option>
+                <option value="19">红顶白前</option>
+                <option value="20">橙顶绿前</option>
+                <option value="21">橙顶白前</option>
+                <option value="22">橙顶蓝前</option>
+                <option value="23">橙顶黄前</option>
+              </select>
             </div>
             <div class="cookie-row">
               <label for="f-modetype">生成模式</label>
